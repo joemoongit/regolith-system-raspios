@@ -1,0 +1,5 @@
+regolith-system-raspios (1.0.0) trixie; urgency=medium
+
+  * Initial release: Regolith system metapackage for Raspberry Pi OS
+
+ -- Joseph Moon <joemoonmeta@meta.com>  Tue, 01 Dec 2026 12:00:00 -0800

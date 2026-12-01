@@ -1,0 +1,27 @@
+Source: regolith-system-raspios
+Section: metapackages
+Priority: optional
+Maintainer: Regolith Linux <regolith.linux@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/regolith-linux/regolith-system-raspios
+Vcs-Git: https://github.com/regolith-linux/regolith-system-raspios.git
+
+Package: regolith-system-raspios
+Architecture: arm64
+Depends: ${misc:Depends},
+    regolith-desktop | regolith-desktop-meta,
+    lightdm | x-display-manager,
+    xinit,
+    gldriver-test
+Recommends: regolith-lightdm-config,
+    plymouth-theme-regolith-logo
+Description: Metapackage that describes a Raspberry Pi OS system with Regolith
+ Installs Regolith with a display manager on Raspberry Pi OS (64-bit). arm64
+ only, like gldriver-test.
+ .
+ gldriver-test is Raspberry Pi's Xorg setup: it points Xorg at the display
+ device (vc4, or rp1 for DSI/DPI panels) and checks glamor. Raspberry Pi OS
+ Lite doesn't install it, and without it Xorg on a Pi 4 or Pi 5 drives the
+ render-only v3d device and shows a black screen.
