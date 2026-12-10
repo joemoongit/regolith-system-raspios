@@ -1,3 +1,10 @@
+regolith-system-raspios (1.0.1) trixie; urgency=medium
+
+  * Describe the failure without gldriver-test as seen on a Pi 5: Xorg exits
+    with "Cannot run in framebuffer mode" (two DRM devices, v3d and vc4).
+
+ -- Joseph Moon <joemoonmeta@meta.com>  Wed, 09 Dec 2026 18:00:00 -0800
+
 regolith-system-raspios (1.0.0) trixie; urgency=medium
 
   * Initial release: Regolith system metapackage for Raspberry Pi OS

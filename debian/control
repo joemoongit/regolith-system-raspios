@@ -23,5 +23,6 @@ Description: Metapackage that describes a Raspberry Pi OS system with Regolith
  .
  gldriver-test is Raspberry Pi's Xorg setup: it points Xorg at the display
  device (vc4, or rp1 for DSI/DPI panels) and checks glamor. Raspberry Pi OS
- Lite doesn't install it, and without it Xorg on a Pi 4 or Pi 5 drives the
- render-only v3d device and shows a black screen.
+ Lite doesn't install it. Without it, Xorg on a Pi 4 or Pi 5 sees two DRM
+ devices (v3d and vc4), exits with "Cannot run in framebuffer mode", and the
+ screen stays black.
