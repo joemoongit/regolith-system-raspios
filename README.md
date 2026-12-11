@@ -15,4 +15,11 @@ and Xorg on vc4 with glamor on V3D 7.1.
 
 ```
 sudo apt install regolith-system-raspios regolith-session-flashback regolith-look-lascaille
+sudo regolith-raspios-session x11      # Raspberry Pi OS with desktop only
 ```
+
+On the image with desktop, `/etc/lightdm/lightdm.conf` names the Raspberry Pi desktop (`rpd-labwc`) and is read after
+every `lightdm.conf.d` drop-in, and the Raspberry Pi greeter has no session menu. `regolith-raspios-session` changes the
+same settings raspi-config changes for its own sessions (`user-session`, `autologin-session`, the user's AccountsService
+`XSession`). `sudo regolith-raspios-session rpd-labwc` goes back. Tested on a Raspberry Pi 5 with the desktop image:
+Regolith after autologin and after a login through the Raspberry Pi greeter.

@@ -1,3 +1,13 @@
+regolith-system-raspios (1.1.0) trixie; urgency=medium
+
+  * Add regolith-raspios-session: select the Regolith session in LightDM on
+    Raspberry Pi OS with desktop, as raspi-config does for its own sessions
+    (lightdm.conf user-session/autologin-session, AccountsService XSession).
+    The image's lightdm.conf names rpd-labwc and pi-greeter has no session
+    menu, so regolith-lightdm-config's default doesn't apply there.
+
+ -- Joseph Moon <joemoonmeta@meta.com>  Thu, 10 Dec 2026 17:00:00 -0800
+
 regolith-system-raspios (1.0.1) trixie; urgency=medium
 
   * Describe the failure without gldriver-test as seen on a Pi 5: Xorg exits

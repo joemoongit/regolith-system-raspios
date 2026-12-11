@@ -1,0 +1,51 @@
+.TH REGOLITH-RASPIOS-SESSION 8 "December 2026" "regolith-system-raspios" "System Administration"
+.SH NAME
+regolith-raspios-session \- choose the session LightDM starts on Raspberry Pi OS
+.SH SYNOPSIS
+.B regolith-raspios-session
+.RB [ x11 | wayland |
+.IR session ]
+.SH DESCRIPTION
+Sets
+.B user-session
+and
+.B autologin-session
+in
+.I /etc/lightdm/lightdm.conf
+and the invoking user's
+.B XSession
+in
+.IR /var/lib/AccountsService/users/ ,
+the same settings raspi-config changes when it switches between its own X11 and labwc desktops.
+On the Raspberry Pi OS image with desktop,
+.I lightdm.conf
+names the Raspberry Pi desktop and is read after every
+.I lightdm.conf.d
+drop-in, and the Raspberry Pi greeter has no session menu, so Regolith has to be selected this way.
+.PP
+Without an argument it prints the current settings.
+The change applies from the next login; reboot or restart lightdm to switch at once.
+.SH OPTIONS
+.TP
+.B x11
+Regolith on X11 (regolith-x11).
+.TP
+.B wayland
+Regolith on Wayland (regolith-wayland).
+.TP
+.I session
+Any session in
+.I /usr/share/xsessions
+or
+.IR /usr/share/wayland-sessions ,
+for example
+.B rpd-labwc
+to go back to the Raspberry Pi desktop.
+.SH EXAMPLES
+.nf
+sudo regolith-raspios-session x11
+sudo regolith-raspios-session rpd-labwc
+.fi
+.SH SEE ALSO
+.BR raspi-config (1),
+.BR lightdm (1)

@@ -1,0 +1,63 @@
+#!/bin/sh
+# Choose the session LightDM starts on Raspberry Pi OS, the way raspi-config switches between its own X11 and labwc
+# desktops: user-session and autologin-session in /etc/lightdm/lightdm.conf, and the invoking user's AccountsService
+# XSession (pi-greeter has no session menu and starts that one). On the Desktop image lightdm.conf names rpd-labwc
+# and is read after every lightdm.conf.d drop-in, so regolith-lightdm-config's default can't apply there.
+set -eu
+CONF=/etc/lightdm/lightdm.conf
+
+show() {
+	echo "$CONF:"
+	grep -E '^(greeter-session|user-session|autologin-user|autologin-session)=' "$CONF" | sed 's/^/  /' || true
+	if [ -n "${1-}" ] && [ -f "/var/lib/AccountsService/users/$1" ]; then
+		echo "AccountsService ($1): $(grep '^XSession=' "/var/lib/AccountsService/users/$1" || echo 'XSession unset')"
+	fi
+}
+
+usage() {
+	echo "usage: regolith-raspios-session x11 | wayland | <session>    (as root, e.g. with sudo)"
+	echo "  x11      Regolith on X11 (regolith-x11)"
+	echo "  wayland  Regolith on Wayland (regolith-wayland)"
+	echo "  <session> any session in /usr/share/xsessions or /usr/share/wayland-sessions, e.g. rpd-labwc to go back"
+}
+
+case "${1-}" in
+	x11) s=regolith-x11 ;;
+	wayland) s=regolith-wayland ;;
+	-h | --help) usage; exit 0 ;;
+	"") usage; [ -r "$CONF" ] && { echo; show "${SUDO_USER-}"; }; exit 0 ;;
+	-*) usage >&2; exit 2 ;;
+	*) s=$1 ;;
+esac
+case "$s" in */* | *[!A-Za-z0-9._+-]*) echo "invalid session name: $s" >&2; exit 2 ;; esac
+if [ ! -e "/usr/share/xsessions/$s.desktop" ] && [ ! -e "/usr/share/wayland-sessions/$s.desktop" ]; then
+	echo "no session named $s in /usr/share/xsessions or /usr/share/wayland-sessions" >&2
+	exit 1
+fi
+if [ "$(id -u)" != 0 ]; then
+	echo "run as root: sudo $0 $*" >&2
+	exit 1
+fi
+if [ ! -f "$CONF" ]; then
+	echo "$CONF not found (is lightdm installed?)" >&2
+	exit 1
+fi
+
+sed -i -E "s/^#?(user-session|autologin-session)=.*/\\1=$s/" "$CONF"
+if ! grep -q "^user-session=$s\$" "$CONF"; then
+	echo "$CONF has no user-session line to set; add user-session=$s under [Seat:*]" >&2
+	exit 1
+fi
+
+u=${SUDO_USER-}
+a=/var/lib/AccountsService/users/$u
+if [ -n "$u" ] && [ "$u" != root ] && [ -f "$a" ]; then
+	if grep -q '^XSession=' "$a"; then
+		sed -i "s/^XSession=.*/XSession=$s/" "$a"
+	else
+		sed -i "/^\[User\]/a XSession=$s" "$a"
+	fi
+fi
+
+show "$u"
+echo "LightDM starts $s from the next login; reboot (or: sudo systemctl restart lightdm) to switch now."
