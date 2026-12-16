@@ -1,0 +1,74 @@
+# Weekly check of Raspberry Pi's archive for a forky suite worth building for.
+#
+# Regolith needs its own Raspberry Pi OS build (voulage stage/<stage>/raspios/<codename>)
+# only where Raspberry Pi replaces Debian libraries that Regolith links against:
+# Pi's libwlroots-0.18 changes public structs without a soname bump, so a sway built
+# against Debian's wlroots crashes on Raspberry Pi OS. As of 2026-12-16, Pi's forky
+# suite holds only three toolchain source packages, so a raspios/forky target would
+# be identical to Debian's and could not even fetch the archive key.
+#
+# When forky carries both raspberrypi-archive-keyring (the raspios setup.sh takes the
+# key from it) and a Pi build (+rpt) of a library Regolith links against, this opens
+# an issue once. Every run prints the counts, so the Actions log shows progress.
+name: Watch Raspberry Pi archive for forky
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Pi archive suite to check (trixie exercises the ready path)"
+        default: forky
+      dry-run:
+        description: "Report only, never open an issue"
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SUITE: ${{ inputs.suite || 'forky' }}
+    steps:
+      - name: Inspect the Pi archive suite
+        id: c
+        run: |
+          curl -fsSL "https://archive.raspberrypi.com/debian/dists/$SUITE/main/binary-arm64/Packages.gz" |
+            gunzip | awk '/^Package: /{p=$2} /^Version: /{print p, $2}' > pk.txt
+          key=$(grep -c '^raspberrypi-archive-keyring ' pk.txt || true)
+          grep -E '^(libwlroots-[0-9.]+|libgl1-mesa-dri|libdrm2|xserver-xorg-core) .*\+rpt' pk.txt > rpt.txt || true
+          echo "$SUITE arm64: $(wc -l < pk.txt) packages, archive keyring: $key, Pi builds of Regolith-linked libraries: $(wc -l < rpt.txt)"
+          cat rpt.txt
+          if [ "$key" -gt 0 ] && [ -s rpt.txt ]; then
+            echo ready=true >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open an issue (once)
+        if: steps.c.outputs.ready == 'true' && !inputs.dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Pi archive $SUITE now carries Pi builds: add raspios/$SUITE to voulage"
+          n=$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)
+          if [ "$n" -gt 0 ]; then
+            echo "Issue already exists: $title"
+            exit 0
+          fi
+          {
+            echo "archive.raspberrypi.com \`$SUITE\` now has \`raspberrypi-archive-keyring\` and Pi builds of libraries Regolith links against:"
+            echo
+            echo '```'
+            cat rpt.txt
+            echo '```'
+            echo
+            echo "Next steps:"
+            echo "1. In regolith-linux/voulage, copy \`stage/unstable/raspios/trixie\` to \`stage/unstable/raspios/$SUITE\` and adjust package refs if $SUITE needs different branches."
+            echo "2. Build the target and check that build dependencies resolve to Pi's packages."
+            echo "3. Test on a Pi once Raspberry Pi publishes a $SUITE image."
+          } > body.md
+          gh issue create --title "$title" --body-file body.md
